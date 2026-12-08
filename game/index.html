@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROOFTOP DERBY: OUTRUN THE TRAIN-WIND — 11v11, 8 clubs/144 players, 6 formations, 5 mentalities, 4 skill moves, 6 set pieces, 4 weathers, VAR, ratings, shot map, Roof Cup, golden goal + shootout</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070b24; }
+  body { display: grid; place-items: center; }
+  #game { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9;
+    display: block; touch-action: none; cursor: crosshair; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"
+  aria-label="Rooftop Derby: 11v11 soccer on a neon rooftop. WASD move, mouse aim, J pass, K through ball, hold Space to shoot, F tackle, E switch player."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
