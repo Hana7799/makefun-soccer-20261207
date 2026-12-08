@@ -93,7 +93,7 @@ function drawStandsAndTrack(ctx, match) {
     '⚽ 11v11 · 8 CLUBS · 144 PLAYERS',
     '6 FORMATIONS · 5 MENTALITIES',
     '4 SKILL MOVES · 6 SET PIECES',
-    '4 WEATHERS · VAR · ROOF CUP',
+    'LEAGUE · 4 DERBIES · VAR · CUP',
   ];
   countBoards.forEach((label, i) => {
     const x = 86 + i * 277;

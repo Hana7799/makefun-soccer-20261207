@@ -41,7 +41,7 @@ export function stageShot(match, name) {
     // shoves the ball — keeper full stretch, confetti, both goals in frame.
     spreadToAnchors(match, 9);
     home.score = 2; away.score = 1; setClock(match, 2, 78);
-    match.roundLabel = 'ROOF CUP · SEMI-FINAL';
+    match.roundLabel = 'LEAGUE · SKYLINE DERBY';
     match.momentum = 0.62;
     const scorer = home.players[9];
     scorer.x = 95.5; scorer.y = 43.5; scorer.face = 0.5; scorer.goals = 2;
@@ -72,8 +72,8 @@ export function stageShot(match, name) {
       anchor: { x: sx(102.7), y: sy(30.7) },
       title: "78' — K. VOLTA BURIES IT (xG 0.41) ⭐9.1",
       lines: ['Train-wind gust → 6.2 m/s bent it inside the post',
-        'VAR: onside by 0.4m · VOLT 2–1 · final awaits',
-        '8 clubs · 144 players · 6 formations · 5 mentalities'] });
+        'VAR: onside by 0.4m · VOLT 2–1 · top of the League',
+        '8 clubs · 144 players · 7-day League · 4 derbies'] });
   } else if (name === 'buildup') {
     // 56': midfield triangles, three pass lanes priced, roles labelled.
     spreadToAnchors(match, 4);
@@ -149,7 +149,7 @@ export function stageShot(match, name) {
   } else if (name === 'fulltime') {
     spreadToAnchors(match, 2);
     home.score = 3; away.score = 2; setClock(match, 2, 90);
-    match.roundLabel = 'ROOF CUP · FINAL';
+    match.roundLabel = 'LEAGUE · DAY 7/7 · DERBY';
     match.momentum = 0.8;
     match.phase = 'fulltime';
     match.result = { home: 3, away: 2, winner: 0, shootout: null };
@@ -177,8 +177,8 @@ export function stageShot(match, name) {
     match.touchHeat = Array.from({length:126},(_,i)=>{
       const gx=i%14, gy=(i/14)|0;
       return Math.max(0, 9-Math.abs(gx-8)*1.3-Math.abs(gy-4)*1.7) + ((i*37)%5)*0.35; });
-    say(match, "🏆 VOLTA's 89' winner settles the Roof Cup final!");
-    match.showBracket = true;
+    say(match, "🏆 VOLTA's 89' winner settles the League — VOLT champions!");
+    match.showLeague = true;
     match.statsPanelAt = { x: 24, y: 262, w: 330 };
   }
   return match;

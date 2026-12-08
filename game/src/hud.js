@@ -3,6 +3,7 @@
 // half-time / full-time / shootout overlays and screenshot annotations.
 import { VIEW_W, VIEW_H, CONTROLS, MENTALITIES, clamp, sx, sy } from './config.js';
 import { CLUBS } from './teams.js';
+import { leagueTable, goldenBoot } from './season.js';
 import { clockLabel, matchMinute, topRated } from './world.js';
 import { panel, roundRect, text } from './render.js';
 
@@ -241,7 +242,7 @@ export function drawMenu(ctx, ui, time) {
   text(ctx, 'ROOFTOP DERBY', 640, 62, 58, '#ffffff', 'center', 900); ctx.restore();
   text(ctx, 'OUTRUN THE TRAIN-WIND — 11v11 ON A NEON ROOF, A METRO GUST EVERY ~20s',
     640, 102, 17, '#ffd60a', 'center', 900);
-  fitText(ctx, '8 clubs · 144 named players · 6 formations · 5 mentalities · 4 skill moves · 6 set pieces · 4 weathers · VAR offside · live ratings · shot map · Roof Cup',
+  fitText(ctx, '8 clubs · 144 players · 6 formations · 5 mentalities · 4 skill moves · 6 set pieces · 4 weathers · VAR · ratings · shot map · Roof Cup · 7-day League · 4 derbies',
     640, 126, 14, '#9be7ff', 'center', 800, 1240);
 
   text(ctx, 'YOUR CLUB', 70, 158, 15, '#ffd60a', 'left', 900);
@@ -274,30 +275,34 @@ export function drawMenu(ctx, ui, time) {
   optionRow('DIFFICULTY', ['ROOKIE', 'PRO', 'LEGEND'], ui.difficulty, 408, 'difficulty');
   optionRow('MATCH', ['2 MIN', '4 MIN', '6 MIN'], ui.length, 450, 'length');
   optionRow('WEATHER', ui.weathers.map(w => `${w.icon} ${w.name}`), ui.weather, 492, 'weather');
-  optionRow('MODE', ['FRIENDLY', '🏆 ROOF CUP (QF→F)'], ui.mode, 534, 'mode');
+  optionRow('MODE', ['FRIENDLY', '🏆 ROOF CUP QF→F', '📋 LEAGUE · 7 DAYS'], ui.mode, 534, 'mode', 150);
 
   // Controls card.
   panel(ctx, 800, 366, 410, 200);
   text(ctx, 'CONTROLS — KEYBOARD + MOUSE', 1005, 388, 15, '#ffd60a', 'center', 900);
   CONTROLS.forEach(([key, what], i) => {
-    const cx = i < 6 ? 818 : 1032, cy = 414 + (i % 6) * 24;
-    text(ctx, key, cx, cy, 12, '#00e5ff', 'left', 900);
-    text(ctx, what, cx + 104, cy, 12, '#fff', 'left', 700);
+    const cx = i < 7 ? 818 : 1032, cy = 412 + (i < 7 ? i : i - 7) * 20;
+    text(ctx, key, cx, cy, 11.5, '#00e5ff', 'left', 900);
+    text(ctx, what, cx + 100, cy, 11.5, '#fff', 'left', 700);
   });
   text(ctx, '🚇 Train-wind warning = 3s to secure the ball!', 1005, 552, 13, '#ffd60a', 'center', 850);
 
   const pulse = 1 + Math.sin(time * 4) * 0.02;
   ctx.save(); ctx.translate(430, 622); ctx.scale(pulse, pulse);
   panel(ctx, -230, -30, 460, 60, 'rgba(6,120,70,0.96)', '#06d6a0');
-  text(ctx, ui.mode === 1 ? '▶  KICK OFF THE CUP' : '▶  KICK OFF', 0, 2, 27, '#ffffff', 'center', 900);
+  text(ctx, ui.mode === 1 ? '▶  KICK OFF THE CUP' : ui.mode === 2 ? '▶  KICK OFF THE LEAGUE' : '▶  KICK OFF', 0, 2, 25, '#ffffff', 'center', 900);
   ctx.restore();
   buttons.push({ x: 200, y: 592, w: 460, h: 60, action: 'start' });
-  if (ui.cup && ui.cup.alive) {
+  if (ui.league && !ui.league.champion && ui.league.day > 0) {
+    panel(ctx, 700, 592, 380, 60, 'rgba(10,60,50,0.95)', '#06d6a0');
+    text(ctx, `📋 LEAGUE: MATCHDAY ${ui.league.day + 1}/7 — CONTINUE`, 890, 622, 18, '#fff', 'center', 900);
+    buttons.push({ x: 700, y: 592, w: 380, h: 60, action: 'continueLeague' });
+  } else if (ui.cup && ui.cup.alive) {
     panel(ctx, 700, 592, 380, 60, 'rgba(60,30,90,0.95)', '#9d4edd');
     text(ctx, `🏆 CUP: ${ui.cup.roundLabel} — CONTINUE`, 890, 622, 19, '#fff', 'center', 900);
     buttons.push({ x: 700, y: 592, w: 380, h: 60, action: 'continueCup' });
   } else {
-    text(ctx, 'Progress + cup bracket save in this browser.', 890, 622, 14, '#9be7ff', 'center', 750);
+    text(ctx, 'Progress, cup bracket + league table save in this browser.', 890, 622, 14, '#9be7ff', 'center', 750);
   }
   return buttons;
 }
@@ -326,6 +331,45 @@ export function drawBracket(ctx, cup, x, y, w) {
       line(tie.away, tie.awayScore, ry + 42, tie.winner === tie.away);
     });
   });
+}
+
+// Rooftop League table: 8 clubs, form dots, golden-boot race and the
+// trophy cabinet — the season story in one panel at full-time.
+export function drawLeaguePanel(ctx, league, x, y, w, trophies) {
+  panel(ctx, x, y, w, 252, 'rgba(8,12,28,0.94)', '#06d6a0');
+  const done = league.day >= 7;
+  text(ctx, done ? '📋 ROOFTOP LEAGUE — FINAL TABLE'
+    : `📋 ROOFTOP LEAGUE — MATCHDAY ${Math.min(7, league.day + 1)}/7`,
+    x + w / 2, y + 22, 16, '#ffd60a', 'center', 900);
+  const cols = [['P', 196], ['W', 222], ['D', 248], ['L', 274], ['GD', 306], ['PTS', 344]];
+  text(ctx, '#  CLUB', x + 16, y + 42, 11, '#9be7ff', 'left', 900);
+  for (const [label, cx] of cols)
+    text(ctx, label, x + cx, y + 42, 11, '#9be7ff', 'center', 900);
+  text(ctx, 'FORM', x + w - 16, y + 42, 11, '#9be7ff', 'right', 900);
+  leagueTable(league).forEach((r, i) => {
+    const ry = y + 62 + i * 20;
+    const mine = r.club.id === league.playerClub;
+    if (mine) { ctx.fillStyle = 'rgba(255,214,10,0.16)'; ctx.fillRect(x + 8, ry - 10, w - 16, 19); }
+    if (i === 0) text(ctx, '👑', x + 14, ry, 12, '#ffd60a', 'left', 900);
+    text(ctx, String(i + 1), x + 34, ry, 12.5, mine ? '#ffd60a' : '#c9d4ff', 'center', 900);
+    ctx.fillStyle = r.club.primary; ctx.fillRect(x + 46, ry - 6, 11, 12);
+    text(ctx, r.club.short, x + 63, ry, 13, mine ? '#ffd60a' : '#fff', 'left', 900);
+    const vals = [r.p, r.w, r.d, r.l, (r.gd > 0 ? '+' : '') + r.gd, r.pts];
+    vals.forEach((v, j) => text(ctx, String(v), x + cols[j][1], ry, 13,
+      j === 5 ? '#ffd60a' : '#fff', 'center', 900));
+    r.form.forEach((f, j) => {
+      const fx = x + w - 78 + j * 16;
+      ctx.fillStyle = f === 'W' ? '#06d6a0' : f === 'D' ? '#8fa3d9' : '#e63946';
+      ctx.beginPath(); ctx.arc(fx, ry - 1, 6.5, 0, 6.29); ctx.fill();
+      text(ctx, f, fx, ry, 9, '#0b1026', 'center', 900);
+    });
+  });
+  const boot = goldenBoot(league, 3)
+    .map(b => `${b.name} ${b.goals}`).join('  ·  ');
+  fitText(ctx, `👟 GOLDEN BOOT: ${boot}`, x + w / 2, y + 228, 12.5, '#ffe9a8', 'center', 850, w - 24);
+  const t = trophies || { league: 0, cup: 0 };
+  fitText(ctx, `🏆 TROPHY CABINET: League ×${t.league} · Roof Cup ×${t.cup} · Derbies won ${league.derbyWins || 0}`,
+    x + w / 2, y + 246, 12, '#9be7ff', 'center', 800, w - 24);
 }
 
 export function drawOverlay(ctx, match, ui) {

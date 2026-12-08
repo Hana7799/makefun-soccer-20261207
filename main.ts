@@ -25,7 +25,7 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // What is actually in the game, counted — kept beside the entrypoint so the
 // handover log states the same systems the README and the HUD enumerate.
 const GAME_MANIFEST = {
-  title: 'ROOFTOP DERBY: OUTRUN THE TRAIN-WIND — 11v11, 8 clubs/144 players, 6 formations, 5 mentalities, 4 skill moves, 6 set pieces, 4 weathers, VAR, ratings, shot map, Roof Cup, golden goal + shootout',
+  title: 'ROOFTOP DERBY: OUTRUN THE TRAIN-WIND — 11v11, 8 clubs/144 players, 6 formations, 5 mentalities, 4 skill moves, 6 set pieces, 4 weathers, VAR, ratings, shot map, 7-day League + 4 derbies, Roof Cup, golden boot + trophy cabinet',
   mode: '11v11 neon rooftop soccer; a metro train-wind gust shoves a loose ball every ~20s',
   clubs: ['VOLT HARBOR', 'METRO KINGS', 'NEON FOXES', 'TIDEWALL UTD',
     'VIOLET STATIC', 'EMBER ATHLETIC', 'JADE GARDENS', 'MONOCHROME'],
@@ -38,6 +38,7 @@ const GAME_MANIFEST = {
   difficulties: ['ROOKIE', 'PRO', 'LEGEND'],
   matchLengths: ['2 MIN', '4 MIN', '6 MIN (full 0-90 two halves, half-time swap)'],
   cup: '8-club Roof Cup knockout: quarter-final, semi-final, final, golden goal, shootout',
+  league: 'Rooftop League: 8 clubs, 7-matchday round-robin (28 fixtures), live table + form, golden-boot race, 4 named derbies, persistent trophy cabinet',
   mentalities: ['PARK THE BUS','CAUTIOUS','BALANCED','ATTACKING','ALL-OUT ATTACK (T; AI chases/protects by score+clock)'],
   skillMoves: ['STEPOVER BURST','ROULETTE TURN','NUTMEG','RAINBOW FLICK (R, by defender distance/angle)'],
   analysis: 'offside snapshot + VAR line on every pass, live 4.5-10.0 player ratings + MOTM, shot map by xG + 14x9 touch heatmap, mid-match sky shifts',
@@ -68,7 +69,7 @@ console.log(
   `${GAME_MANIFEST.mentalities.length} mentalities, ${GAME_MANIFEST.skillMoves.length} skill moves, ` +
   `${GAME_MANIFEST.setPieces.length} set pieces, ${GAME_MANIFEST.weathers.length} weathers, ` +
   `${GAME_MANIFEST.difficulties.length} difficulties, ${GAME_MANIFEST.matchLengths.length} match lengths, ` +
-  `Roof Cup + golden goal + shootout, VAR offside, live ratings + MOTM, shot map + heatmap; ` +
+  `Roof Cup + golden goal + shootout, 7-matchday League + 4 derbies + golden boot + trophy cabinet, VAR offside, live ratings + MOTM, shot map + heatmap; ` +
   `${rooftopShots.length} screenshots (${rooftopShots.join(', ')}).`);
 
 mkdirSync(out, { recursive: true });

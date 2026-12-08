@@ -1,4 +1,4 @@
-# ROOFTOP DERBY: OUTRUN THE TRAIN-WIND — 11v11, 8 clubs/144 players, 6 formations, 5 mentalities, 4 skill moves, 6 set pieces, 4 weathers, VAR, ratings, shot map, Roof Cup, golden goal + shootout
+# ROOFTOP DERBY: OUTRUN THE TRAIN-WIND — 11v11, 8 clubs/144 players, 6 formations, 5 mentalities, 4 skill moves, 6 set pieces, 4 weathers, VAR, ratings, shot map, 7-day League + 4 derbies, Roof Cup, golden boot + trophy cabinet
 
 [![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/Hana7799/makefun-soccer-20261207/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
@@ -25,18 +25,22 @@ far post.
 | Ratings | **live 4.5–10.0** | Goals, assists, tackles, saves, skills, fouls move form; top-5 + Man of the Match |
 | Analysis | **shot map + 14×9 heatmap** | Every shot charted by location and xG, ball-touch heat at full-time |
 | Roof Cup | **8-club knockout** | QF → SF → final, simulated ties, persistent bracket, golden goal, best-of-five shootout |
+| Rooftop League | **7 matchdays · 28 fixtures** | Single round-robin: you play your fixture, the other 3 ties simulate, live table (P/W/D/L/GD/Pts + form) |
+| Derbies | **4 named rivalries** | Skyline, Neon, Greenwater, Furnace — hotter simulated ties, derby wins counted |
+| Golden boot + cabinet | **every goal credited** | Season scorer race (your real scorers included) + persistent League/Cup trophy cabinet |
 | Match options | **3 difficulties · 3 lengths** | Rookie/Pro/Legend; 2/4/6 minutes for a full 0–90' two-half match |
 | Substitutions | **5 per match** | Fresh legs from the named bench, stamina-aware |
 
 Screenshots below are real renders of staged match states (`?shot=…&seed=7`),
-annotated in-game: the 78' train-wind winner with its VAR check, a roulette
-turn with three priced pass lanes, a rain-slick free kick against the wall,
-and the full-time Roof Cup final with ratings, shot map and bracket.
+annotated in-game: the 78' train-wind Skyline Derby winner with its VAR
+check, a roulette turn with three priced pass lanes, a rain-slick free kick
+against the wall, and the full-time final-day League decider with ratings,
+shot map, final table, golden boot and trophy cabinet.
 
 ![Goal moment: train-wind bends the winner inside the post](screenshots/1-cover.jpg)
 ![Midfield build-up with priced pass lanes](screenshots/2-buildup.jpg)
 ![Rain-slick free kick against a four-man wall](screenshots/3-setpiece.jpg)
-![Full-time: trophy, bracket and match stats](screenshots/4-fulltime.jpg)
+![Full-time: League champions, final table, golden boot, trophy cabinet](screenshots/4-fulltime.jpg)
 
 ## What's in the game (counted, all playable)
 
@@ -73,6 +77,20 @@ and the full-time Roof Cup final with ratings, shot map and bracket.
   final) with simulated other ties, a persistent bracket (localStorage),
   **golden-goal extra time** and a **best-of-five penalty shootout**
   (sudden death; you aim your kicks and pick your keeper's dive side).
+- **Rooftop League mode** — a **7-matchday single round-robin** (28
+  fixtures, every club meets every other once): you play your club's
+  fixture each matchday, the other three ties simulate from club strength,
+  and the **live table** (P/W/D/L/GF/GA/GD/Pts + last-five form dots)
+  updates at full-time. Draws stand — no golden goal. Season, table and
+  continue-button persist in localStorage.
+- **4 named derbies** — Skyline (Volt–Metro), Neon (Foxes–Static),
+  Greenwater (Tide–Jade), Furnace (Ember–Mono): labelled in the
+  scoreboard, simulated derby ties run hotter, and your derby wins are
+  counted in the cabinet.
+- **Golden-boot race + trophy cabinet** — every league goal is credited
+  (your actual scorers from played matches, simulated scorers elsewhere),
+  top-3 shown under the table; League titles, Roof Cups and derby wins
+  accumulate in a persistent **trophy cabinet**.
 - **5 team mentalities** (T) — Park the Bus / Cautious / Balanced /
   Attacking / All-Out Attack: the whole block's line height, width, presser
   count and shooting range really shift; the AI bench chases or protects the
@@ -131,8 +149,9 @@ Then open the URL in a desktop browser. The game also plays straight from
 Deterministic modes: `?seed=7` fixes the RNG, `?shot=cover|buildup|setpiece|fulltime&seed=7`
 stages the four screenshots, `?test=1&seed=7` runs a headless playtest
 (movement, pass, shot, substitution, skill move, mentality cycle,
- offside+VAR, ratings, shot map, then fast-forwards a full cup match to
-full-time) and writes the result into the page status line.
+ offside+VAR, ratings, shot map, a full 7-matchday league season, then
+fast-forwards a full cup match to full-time) and writes the result into
+the page status line.
 
 ## Layout
 
@@ -142,7 +161,8 @@ full-time) and writes the result into the page status line.
   keeper decisions), `world.js` (match simulation: physics, set pieces,
   fouls, stats/xG, train-wind, golden goal, shootout), `render.js`
   (rooftop scene), `hud.js` (scoreboard, menus, bracket, overlays),
-  `input.js` (keyboard + mouse), `shots.js` (screenshot staging),
+  `input.js` (keyboard + mouse), `season.js` (7-matchday League, table,
+  golden boot, 4 derbies, trophy cabinet), `shots.js` (screenshot staging),
   `main.js` (screens, Roof Cup, persistence, test hook).
 - `main.ts` — hands the entry in: copies `game/` + `screenshots/` to the
   output directory and writes `dossier.json` via `vendor/makefun-game.ts`.

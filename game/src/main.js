@@ -10,7 +10,8 @@ import { SoundEngine } from './audio.js';
 import { createMatch, stepMatch, startSecondHalf, doSubstitution, doSkillMove, cycleMentality, topRated } from './world.js';
 import { drawScene, panel, roundRect, text } from './render.js';
 import { drawScoreboard, drawTicker, drawStatsPanel, drawSetPiecePanel, drawRatingsPanel, drawShotMapPanel,
-  drawBanner, drawAimAndCharge, drawMenu, drawBracket, drawOverlay, callout, statsRows } from './hud.js';
+  drawBanner, drawAimAndCharge, drawMenu, drawBracket, drawLeaguePanel, drawOverlay, callout, statsRows } from './hud.js';
+import { createLeague, nextLeagueFixture, settleLeagueDay, derbyFor, demoLeague } from './season.js';
 import { InputController } from './input.js';
 import { stageShot, demoCup } from './shots.js';
 
@@ -23,16 +24,19 @@ const ctx = canvas.getContext('2d');
 const sound = new SoundEngine();
 
 const ui = { club: 0, formation: 1, difficulty: 1, length: 1, weather: 0, mode: 0,
-  formations: FORMATIONS, weathers: WEATHERS, paused: false, muted: false, cup: null };
+  formations: FORMATIONS, weathers: WEATHERS, paused: false, muted: false, cup: null,
+  league: null, trophies: { league: 0, cup: 0 } };
 try {
   const saved = JSON.parse(localStorage.getItem('rooftop-derby') || 'null');
   if (saved) { Object.assign(ui, saved.settings || {}); ui.cup = saved.cup || null;
+    ui.league = saved.league || null; ui.trophies = saved.trophies || { league: 0, cup: 0 };
     ui.formations = FORMATIONS; ui.weathers = WEATHERS; }
 } catch { /* private mode: play without persistence */ }
 function persist() {
   try { localStorage.setItem('rooftop-derby', JSON.stringify({
     settings: { club: ui.club, formation: ui.formation, difficulty: ui.difficulty,
-      length: ui.length, weather: ui.weather, mode: ui.mode }, cup: ui.cup })); } catch {}
+      length: ui.length, weather: ui.weather, mode: ui.mode }, cup: ui.cup,
+    league: ui.league, trophies: ui.trophies })); } catch {}
 }
 
 let screen = 'menu';
@@ -54,7 +58,7 @@ function startMatch(homeClub, awayClub, roundLabel, matchSeed) {
     difficulty: DIFFICULTIES[ui.difficulty],
     weather: WEATHERS[ui.weather],
     matchSeconds: MATCH_LENGTHS[ui.length].seconds,
-    mode: ui.mode === 1 ? 'cup' : 'friendly', roundLabel,
+    mode: ui.mode === 1 ? 'cup' : ui.mode === 2 ? 'league' : 'friendly', roundLabel,
   });
   screen = 'match'; ui.paused = false;
   sound.unlock(); sound.rainLoop(match.weather.id === 'rain'); sound.whistle(1);
@@ -116,7 +120,7 @@ function settleCupTie() {
     ui.cup.f = [{ home: ui.cup.sf[0].winner, away: ui.cup.sf[1].winner,
       homeScore: null, awayScore: null, winner: null }];
     ui.cup.roundLabel = 'FINAL';
-  } else { ui.cup.alive = false; ui.cup.champion = ui.cup.playerClub; }
+  } else { ui.cup.alive = false; ui.cup.champion = ui.cup.playerClub; ui.trophies.cup++; }
   cupTie = null; persist();
 }
 function nextCupTie() {
@@ -127,6 +131,48 @@ function nextCupTie() {
     if (idx >= 0) { playCupTie(round, idx); return true; }
   }
   return false;
+}
+
+// ---- Rooftop League: 7 matchdays, table + golden boot + derbies. ----
+function newLeague() {
+  ui.league = createLeague(CLUBS[ui.club].id);
+  persist();
+  playLeagueFixture();
+}
+function playLeagueFixture() {
+  const cur = nextLeagueFixture(ui.league);
+  if (!cur) { screen = 'menu'; return false; }
+  const fx = cur.fixture;
+  const derby = derbyFor(fx.home, fx.away);
+  const label = `LEAGUE · DAY ${cur.day + 1}/7${derby ? ' · ' + derby.name : ''}`;
+  const home = CLUBS.find(c => c.id === fx.home);
+  const away = CLUBS.find(c => c.id === fx.away);
+  // The player's club always plays as the home side on screen.
+  if (fx.away === ui.league.playerClub) startMatch(away, home, label);
+  else startMatch(home, away, label);
+  match.mode = 'league';
+  return true;
+}
+function settleLeague() {
+  if (!ui.league || !match.result) return;
+  const cur = nextLeagueFixture(ui.league);
+  if (!cur) return;
+  const playerIsHome = cur.fixture.home === ui.league.playerClub;
+  const scorers = [];
+  match.teams.forEach((team, ti) => {
+    for (const pl of team.players)
+      for (let i = 0; i < (pl.goals || 0); i++)
+        scorers.push({ club: team.club.id,
+          name: pl.name === team.club.star ? pl.name : pl.short });
+    void ti;
+  });
+  const rng = makeRng(seed * 53 + Date.now() % 100000);
+  const { champion } = settleLeagueDay(ui.league,
+    playerIsHome ? match.result.home : match.result.away,
+    playerIsHome ? match.result.away : match.result.home,
+    scorers, rng);
+  if (champion === ui.league.playerClub) ui.trophies.league++;
+  persist();
 }
 
 // Menu backdrop: a staged derby scene behind the options.
@@ -193,9 +239,12 @@ function drawAnnotations(m) {
 function drawFulltimeButtons() {
   const btns = [];
   const cupNext = ui.mode === 1 && ui.cup && ui.cup.alive && !shotName;
+  const leagueNext = ui.mode === 2 && ui.league && !ui.league.champion && !shotName;
   const labels = cupNext
     ? [['▶ NEXT CUP TIE', 'nextCup'], ['MENU', 'menu']]
-    : [['↻ REMATCH', 'rematch'], ['MENU', 'menu']];
+    : leagueNext
+      ? [[`▶ MATCHDAY ${ui.league.day + 1}/7`, 'nextLeague'], ['MENU', 'menu']]
+      : [['↻ REMATCH', 'rematch'], ['MENU', 'menu']];
   labels.forEach(([label, action], i) => {
     const x = 420 + i * 240, y = 596, w = 220, h = 52;
     panel(ctx, x, y, w, h, i === 0 ? 'rgba(6,120,70,0.96)' : 'rgba(8,12,28,0.92)',
@@ -219,6 +268,9 @@ function render() {
   drawSetPiecePanel(ctx, match);
   drawAnnotations(match);
   if (match.showBracket) drawBracket(ctx, shotName ? demoCup() : ui.cup, 806, 262, 450);
+  if (match.showLeague) drawLeaguePanel(ctx,
+    shotName ? demoLeague() : ui.league, 806, 262, 450,
+    shotName ? { league: 1, cup: 1 } : ui.trophies);
   if (match.statsPanelAt) drawStatsPanel(ctx, match, match.statsPanelAt.x,
     match.statsPanelAt.y, match.statsPanelAt.w, 'FINAL MATCH STATS');
   if (match.showAnalysis && match.phase === 'fulltime') {
@@ -249,11 +301,14 @@ function handleClick() {
     else if (b.action === 'mode') { ui.mode = b.value; persist(); }
     else if (b.action === 'start') {
       lastResultSettled = false;
-      if (ui.mode === 1) newCup();
+      if (ui.mode === 2) newLeague();
+      else if (ui.mode === 1) newCup();
       else startMatch(CLUBS[ui.club], opponentClub(CLUBS[ui.club].id, makeRng(Date.now() % 99991)),
         'FRIENDLY');
     }
     else if (b.action === 'continueCup') { lastResultSettled = false; if (!nextCupTie()) newCup(); }
+    else if (b.action === 'continueLeague') { lastResultSettled = false; ui.mode = 2; if (!playLeagueFixture()) newLeague(); }
+    else if (b.action === 'nextLeague') { lastResultSettled = false; if (!playLeagueFixture()) screen = 'menu'; }
     else if (b.action === 'secondHalf') startSecondHalf(match, sound);
     else if (b.action === 'nextCup') { lastResultSettled = false; if (!nextCupTie()) screen = 'menu'; }
     else if (b.action === 'rematch') {
@@ -280,7 +335,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (screen === 'menu' && e.code === 'Enter') {
     lastResultSettled = false;
-    if (ui.mode === 1) newCup();
+    if (ui.mode === 2) newLeague();
+    else if (ui.mode === 1) newCup();
     else startMatch(CLUBS[ui.club], opponentClub(CLUBS[ui.club].id, makeRng(Date.now() % 99991)), 'FRIENDLY');
   }
 });
@@ -298,8 +354,12 @@ function loop(now) {
     if (match.phase === 'fulltime' && !lastResultSettled) {
       lastResultSettled = true;
       if (ui.mode === 1) settleCupTie();
+      if (ui.mode === 2) settleLeague();
       if (ui.mode === 1 && ui.cup) { match.showBracket = true;
         match.statsPanelAt = { x: 24, y: 262, w: 330 }; }
+      if (ui.mode === 2 && ui.league) { match.showLeague = true;
+        match.statsPanelAt = { x: 24, y: 262, w: 330 };
+        match.showAnalysis = true; }
       sound.rainLoop(false);
     }
   } else input.frame();
@@ -400,6 +460,21 @@ function runHeadlessTest() {
   log.result = match.result;
   log.stats = match.teams.map(t => t.stats);
   log.commentaryLines = match.commentary.length;
+  // 5) v4 league: a whole 7-matchday season settles, table + boot sane.
+  const lg = createLeague('volt');
+  const lgRng = makeRng(1234);
+  let lgDays = 0;
+  while (nextLeagueFixture(lg)) {
+    const fx = nextLeagueFixture(lg).fixture;
+    const ph = fx.home === 'volt';
+    settleLeagueDay(lg, ph ? 3 : 1, ph ? 1 : 3,
+      [{ club: 'volt', name: 'K.V VOLTA' }, { club: 'volt', name: 'K.V VOLTA' }], lgRng);
+    lgDays++;
+  }
+  log.leagueDays = lgDays;
+  log.leagueChampion = lg.champion;
+  log.leagueDerby = derbyFor('volt', 'metro')?.name;
+  log.demoChampion = demoLeague().champion;
   render();
   const el = document.getElementById('status');
   el.textContent = 'TEST ' + JSON.stringify(log);
